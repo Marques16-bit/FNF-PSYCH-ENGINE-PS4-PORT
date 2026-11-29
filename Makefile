@@ -31,7 +31,9 @@ COMMON := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
           -isysroot $(OO_PS4_TOOLCHAIN) -isystem $(OO_PS4_TOOLCHAIN)/include \
           -D__PS4__ -DPSYCH_PS4=1 -O2 -Wall -Wextra -Wno-unused-parameter
 CFLAGS   := $(COMMON) -std=gnu11
-CXXFLAGS := $(COMMON) -std=c++17 -isystem $(OO_PS4_TOOLCHAIN)/include/c++/v1
+# headers do libc++: acha automaticamente onde esta o <cstdio>
+CXXV1 := $(or $(wildcard $(OO_PS4_TOOLCHAIN)/include/c++/v1),$(patsubst %/cstdio,%,$(firstword $(shell find $(OO_PS4_TOOLCHAIN)/include -name cstdio 2>/dev/null))))
+CXXFLAGS := $(COMMON) -std=c++17 -isystem $(CXXV1)
 INCLUDES := -Isrc -Ithird_party/stb -Ithird_party/lua/src
 
 LIBS       := -lc -lkernel -lc++
@@ -65,6 +67,8 @@ all: info $(ELF)
 info:
 	@echo "Toolchain: $(OO_PS4_TOOLCHAIN)"
 	@test -f "$(OO_PS4_TOOLCHAIN)/link.x" || { echo "ERRO: toolchain nao encontrada. Rode scripts/fetch_toolchain.sh"; exit 1; }
+	@test -n "$(CXXV1)" || { echo "ERRO: headers libc++ (cstdio) nao existem na toolchain. Conteudo de include/:"; ls "$(OO_PS4_TOOLCHAIN)/include" | head -40; exit 1; }
+	@echo "libc++: $(CXXV1)"
 	@echo "Fontes C++: $(words $(CXX_SRCS))  |  C: $(words $(C_SRCS))  |  3rd-party C: $(words $(TP_C_SRCS))"
 
 $(ELF): $(OBJS)

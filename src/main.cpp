@@ -2,6 +2,12 @@
 // e a leitura/escrita em /data/PsychEngine. Video/audio/Lua entram nas proximas etapas.
 #include <cstdio>
 #include <unistd.h>
+#ifdef PSYCH_PS4
+#include <orbis/libkernel.h>
+#define PSYCH_SLEEP_MS(ms) sceKernelUsleep((ms) * 1000)
+#else
+#define PSYCH_SLEEP_MS(ms) usleep((ms) * 1000)
+#endif
 #include <dirent.h>
 #include "core/log.h"
 #include "core/paths.h"
@@ -41,7 +47,7 @@ int main(int, char**) {
 
   for (int i = 0; i < 10; ++i) {
     PLOG("tick %d", i);
-    sleep(1);
+    PSYCH_SLEEP_MS(1000);
   }
   PLOG("etapa 0 finalizada");
   return 0;

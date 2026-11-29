@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Fonte unica dos metadados do PKG. Lido por scripts/make_sfo.py -->
+<paramsfo>
+  <param key="APP_TYPE"            type="Integer" maxsize="4">0</param>
+  <param key="APP_VER"             type="Utf8"    maxsize="8">01.00</param>
+  <param key="ATTRIBUTE"           type="Integer" maxsize="4">0</param>
+  <param key="CATEGORY"            type="Utf8"    maxsize="4">gd</param>
+  <param key="CONTENT_ID"          type="Utf8"    maxsize="48">UP0001-PSYC00001_00-PSYCHENGINE00000</param>
+  <param key="DOWNLOAD_DATA_SIZE"  type="Integer" maxsize="4">0</param>
+  <param key="SYSTEM_VER"          type="Integer" maxsize="4">0</param>
+  <param key="TITLE"               type="Utf8"    maxsize="128">Psych Engine PS4</param>
+  <param key="TITLE_ID"            type="Utf8"    maxsize="12">PSYC00001</param>
+  <param key="VERSION"             type="Utf8"    maxsize="8">01.00</param>
+</paramsfo>

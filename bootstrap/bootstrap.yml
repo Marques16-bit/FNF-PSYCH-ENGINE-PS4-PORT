@@ -1,0 +1,43 @@
+name: Bootstrap (extrair ZIP no repo)
+
+# Use quando so tem o navegador: suba o ZIP em bootstrap/base.zip e rode este workflow.
+# Obs: o GitHub NAO permite que workflows alterem .github/workflows/, entao
+# build.yml precisa ser colado manualmente (isso e ignorado na extracao).
+
+on:
+  workflow_dispatch:
+    inputs:
+      zip_path:
+        description: 'Caminho do ZIP no repositorio'
+        default: 'bootstrap/base.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  unpack:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extrair e commitar
+        env:
+          ZIP: ${{ inputs.zip_path }}
+        run: |
+          set -euo pipefail
+          test -f "$ZIP" || { echo "ZIP nao encontrado: $ZIP"; exit 1; }
+          rm -rf /tmp/x && mkdir /tmp/x
+          unzip -q "$ZIP" -d /tmp/x
+          # se o zip tiver uma unica pasta raiz, entra nela
+          if [ "$(ls -A /tmp/x | wc -l)" = "1" ] && [ -d "/tmp/x/$(ls -A /tmp/x)" ]; then
+            SRC="/tmp/x/$(ls -A /tmp/x)"
+          else
+            SRC="/tmp/x"
+          fi
+          rm -rf "$SRC/.github/workflows"
+          cp -a "$SRC"/. ./
+          rm -f "$ZIP"
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Bootstrap: base PS4 extraida de $ZIP" || echo "nada para commitar"
+          git push

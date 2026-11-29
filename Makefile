@@ -33,7 +33,7 @@ COMMON := --target=x86_64-pc-freebsd12-elf -fPIC -funwind-tables \
 CFLAGS   := $(COMMON) -std=gnu11
 # headers do libc++: acha automaticamente onde esta o <cstdio>
 CXXV1 := $(or $(wildcard $(OO_PS4_TOOLCHAIN)/include/c++/v1),$(patsubst %/cstdio,%,$(firstword $(shell find $(OO_PS4_TOOLCHAIN)/include -name cstdio 2>/dev/null))))
-CXXFLAGS := $(COMMON) -std=c++17 -isystem $(CXXV1)
+CXXFLAGS := $(COMMON) -std=gnu++17 -isystem $(CXXV1) -include src/compat/ps4_compat.h
 INCLUDES := -Isrc -Ithird_party/stb -Ithird_party/lua/src
 
 LIBS       := -lc -lkernel -lc++

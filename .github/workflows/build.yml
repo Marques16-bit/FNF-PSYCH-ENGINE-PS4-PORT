@@ -1,0 +1,99 @@
+name: Build PS4 PKG
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: bash
+    env:
+      OO_PS4_TOOLCHAIN: ${{ github.workspace }}/.toolchain
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Instalar dependencias
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang lld make python3 jq curl unzip xz-utils git zip libicu70
+          clang --version | head -1
+          ld.lld --version | head -1
+
+      - name: Cache da toolchain
+        id: cache-tc
+        uses: actions/cache@v4
+        with:
+          path: .toolchain
+          key: openorbis-toolchain-v1-${{ hashFiles('scripts/fetch_toolchain.sh') }}
+
+      - name: Baixar OpenOrbis PS4 Toolchain
+        if: steps.cache-tc.outputs.cache-hit != 'true'
+        run: bash scripts/fetch_toolchain.sh
+
+      - name: Cache de third_party (Lua 5.4 + stb)
+        id: cache-tp
+        uses: actions/cache@v4
+        with:
+          path: third_party
+          key: thirdparty-v1-${{ hashFiles('scripts/fetch_thirdparty.sh') }}
+
+      - name: Baixar Lua 5.4 e stb
+        if: steps.cache-tp.outputs.cache-hit != 'true'
+        run: bash scripts/fetch_thirdparty.sh
+
+      - name: Compilar (engine)
+        run: |
+          mkdir -p logs
+          make -j"$(nproc)" 2>&1 | tee logs/compile.log
+
+      - name: Gerar eboot.bin + .pkg
+        run: |
+          make pkg 2>&1 | tee logs/pkg.log
+
+      - name: Compilar com Lua + stb_vorbis (verificacao antecipada, nao bloqueia)
+        continue-on-error: true
+        run: |
+          make -j"$(nproc)" BUILD=build-full ENABLE_LUA=1 ENABLE_VORBIS=1 2>&1 | tee logs/compile-full.log
+
+      - name: Resumo
+        if: always()
+        run: |
+          {
+            echo "### Resultado"
+            ls -lh build/pkg/*.pkg 2>/dev/null || echo "Nenhum .pkg gerado"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar .pkg
+        uses: actions/upload-artifact@v4
+        with:
+          name: PsychEngine-PS4-pkg
+          path: |
+            build/pkg/*.pkg
+            build/pkg/eboot.bin
+          if-no-files-found: error
+
+      - name: Publicar logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: logs/
+          if-no-files-found: ignore

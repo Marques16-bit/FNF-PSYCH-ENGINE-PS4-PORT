@@ -42,11 +42,18 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .toolchain
-          key: openorbis-toolchain-v1-${{ hashFiles('scripts/fetch_toolchain.sh') }}
+          key: openorbis-toolchain-v2-${{ hashFiles('scripts/fetch_toolchain.sh') }}
 
       - name: Baixar OpenOrbis PS4 Toolchain
         if: steps.cache-tc.outputs.cache-hit != 'true'
         run: bash scripts/fetch_toolchain.sh
+
+      - name: Diagnostico da toolchain
+        run: |
+          ls .toolchain
+          echo "--- cstdio:"; find .toolchain -name cstdio | head -3
+          echo "--- crt1.o:"; find .toolchain -name crt1.o | head -3
+          echo "--- ferramentas:"; ls .toolchain/bin/linux 2>/dev/null | head -30
 
       - name: Cache de third_party (Lua 5.4 + stb)
         id: cache-tp
